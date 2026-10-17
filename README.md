@@ -1,4 +1,4 @@
 # [Projekt informatyka]
 
-Autor: [Micha³ Œwidzicki]
-Laboratorium informatyki 2026/2027
+Autor: [Michaï¿½ ï¿½widzicki]
+Laboratorium informatyki- 2026/2027
