@@ -17,7 +17,7 @@ int main() {
     Pilka pilka(12.f, sf::Color::Red, startPos, startVel);
     bool gameOver = false;
 
-    // Czcionka systemowa - nie trzeba dodawac czwartego pliku do projektu.
+   
     sf::Font font;
     bool fontLoaded = false;
     const char* fontPaths[] = {
