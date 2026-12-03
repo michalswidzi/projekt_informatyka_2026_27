@@ -1,4 +1,4 @@
 # [Projekt informatyka]
 
-Autor: [Micha� �widzicki]
+Autor: [Michał Świdzicki]
 Laboratorium informatyki- 2026/2027
