@@ -1,95 +1,146 @@
+
 #include <SFML/Graphics.hpp>
-#include <memory>
-#include <string>
-#include "Pilka.h"
-#include "Paletka.h"
+#include "Game.h"
+#include "Menu.h"
+#include "GameSave.h"
+#include <iostream>
 
-int main() {
-    constexpr unsigned int WIDTH = 800;
-    constexpr unsigned int HEIGHT = 600;
-    const sf::Vector2f startPos{ 388.f, 250.f };
-    const sf::Vector2f startVel{ 180.f, 230.f };
+enum class GameState { Menu, Playing, Scores, Exiting };
 
-    sf::RenderWindow window(sf::VideoMode({ WIDTH, HEIGHT }), "Pilka i paletka - SFML 3");
+int main()
+{
+    sf::RenderWindow window(
+        sf::VideoMode({ 800, 600 }), "Arkanoid"
+    );
+
     window.setFramerateLimit(60);
 
-    Paletka paletka(120.f, 20.f, sf::Color::Green, { 340.f, 550.f }, 450.f);
-    Pilka pilka(12.f, sf::Color::Red, startPos, startVel);
-    bool gameOver = false;
+    Menu menu(window.getSize().x, window.getSize().y);
+    Game game;
 
-   
-    sf::Font font;
-    bool fontLoaded = false;
-    const char* fontPaths[] = {
-        "C:/Windows/Fonts/arial.ttf",
-        "C:/Windows/Fonts/segoeui.ttf",
-        "arial.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-    };
-    for (const char* path : fontPaths) {
-        if (font.openFromFile(path)) {
-            fontLoaded = true;
-            break;
-        }
-    }
+    GameState currentState = GameState::Menu;
 
     sf::Clock clock;
-    while (window.isOpen()) {
-        while (const auto event = window.pollEvent()) {
+
+    while (window.isOpen())
+    {
+        
+        while (const auto event = window.pollEvent())
+        {
             if (event->is<sf::Event::Closed>())
+            {
+                currentState = GameState::Exiting;
                 window.close();
+            }
 
-            if (const auto* key = event->getIf<sf::Event::KeyPressed>()) {
-                if (key->code == sf::Keyboard::Key::Escape)
-                    window.close();
+            if (const auto* key = event->getIf<sf::Event::KeyPressed>())
+            {
+                
+                if (currentState == GameState::Menu)
+                {
+                    if (key->scancode == sf::Keyboard::Scancode::Up)
+                        menu.przesunG();
 
-                // R - nowa gra po przegranej.
-                if (gameOver && key->code == sf::Keyboard::Key::R) {
-                    pilka.reset(startPos, startVel);
-                    gameOver = false;
-                    window.setTitle("Pilka i paletka - SFML 3");
-                    clock.restart();
+                    if (key->scancode == sf::Keyboard::Scancode::Down)
+                        menu.przesunD();
+
+                    if (key->scancode == sf::Keyboard::Scancode::Enter)
+                    {
+
+                        if (menu.getSelectedItem() == 0)
+                        {
+                            game.reset();
+                            currentState = GameState::Playing;
+                        }
+                        else if (menu.getSelectedItem() == 1)
+                        {
+                            GameSave state;
+
+                            if (state.loadFromFile("zapis.txt"))
+                            {
+                                game.applyState(state);
+                                currentState = GameState::Playing;
+                            }
+                            else
+                            {
+                                std::cout << "Nie udalo sie wczytac gry!"
+                                    << std::endl;
+                            }
+                        }
+                        else if (menu.getSelectedItem() == 2)
+                        {
+                            currentState = GameState::Scores;
+                        }
+                        else if (menu.getSelectedItem() == 3)
+                        {
+                            currentState = GameState::Exiting;
+                            window.close();
+                        }
+
+                    }
+                }
+
+               
+                else if (currentState == GameState::Playing)
+                {
+                    if (key->scancode == sf::Keyboard::Scancode::Escape)
+                    {
+                        currentState = GameState::Menu;
+                    }
+
+                    if (key->scancode == sf::Keyboard::Scancode::F5)
+                    {
+                        GameSave state;
+                        game.captureState(state);
+
+                        if (state.saveToFile("zapis.txt"))
+                        {
+                            std::cout << "Gra zapisana!" << std::endl;
+                        }
+                    }
+
+                    if (game.isGameOver() &&
+                        key->scancode == sf::Keyboard::Scancode::R)
+                    {
+                        game.reset();
+                    }
+                }
+
+               
+                else if (currentState == GameState::Scores)
+                {
+                    if (key->scancode == sf::Keyboard::Scancode::Escape ||
+                        key->scancode == sf::Keyboard::Scancode::Enter)
+                    {
+                        currentState = GameState::Menu;
+                    }
                 }
             }
         }
 
-        float dt = clock.restart().asSeconds();
-        if (dt > 0.05f) dt = 0.05f;
+       
+        sf::Time dt = clock.restart();
 
-        if (!gameOver) {
-            paletka.update(dt, window);
-            pilka.update(dt, window);
-            pilka.kolizjaZPaletka(paletka);
-
-            if (pilka.pozaDolnaKrawedzia(window)) {
-                gameOver = true;
-                window.setTitle("GAME OVER - R: nowa gra, Esc: wyjscie");
-            }
+        
+        if (currentState == GameState::Playing)
+        {
+            game.update(dt);
         }
 
+    
         window.clear(sf::Color::Black);
-        paletka.draw(window);
-        if (!gameOver)
-            pilka.draw(window);
 
-        if (gameOver && fontLoaded) {
-            sf::Text message(font, "GAME OVER", 64);
-            message.setFillColor(sf::Color::Red);
-            const sf::FloatRect bounds = message.getLocalBounds();
-            message.setOrigin({ bounds.position.x + bounds.size.x / 2.f,
-                               bounds.position.y + bounds.size.y / 2.f });
-            message.setPosition({ WIDTH / 2.f, HEIGHT / 2.f - 30.f });
-            window.draw(message);
-
-            sf::Text hint(font, "R - nowa gra    ESC - wyjscie", 22);
-            hint.setFillColor(sf::Color::White);
-            const sf::FloatRect hintBounds = hint.getLocalBounds();
-            hint.setOrigin({ hintBounds.position.x + hintBounds.size.x / 2.f,
-                            hintBounds.position.y + hintBounds.size.y / 2.f });
-            hint.setPosition({ WIDTH / 2.f, HEIGHT / 2.f + 50.f });
-            window.draw(hint);
+        if (currentState == GameState::Menu)
+        {
+            menu.draw(window);
         }
+        else if (currentState == GameState::Playing)
+        {
+            game.render(window);
+        }
+
         window.display();
     }
+
     return 0;
 }

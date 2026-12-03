@@ -15,7 +15,11 @@ public:
         shape.setPosition(startPos);
     }
 
-    void update(float dt, const sf::RenderWindow& window) {
+    sf::Vector2f getPosition() const {
+        return shape.getPosition();
+    }
+
+    void update(float dt, const sf::Vector2u& windowSize) {
         float direction = 0.f;
 
         if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Left) ||
@@ -30,7 +34,7 @@ public:
 
         sf::Vector2f pos = shape.getPosition();
         const float maxX =
-            static_cast<float>(window.getSize().x) - shape.getSize().x;
+            static_cast<float>(windowSize.x) - shape.getSize().x;
 
         if (pos.x < 0.f) pos.x = 0.f;
         if (pos.x > maxX) pos.x = maxX;
@@ -38,12 +42,17 @@ public:
         shape.setPosition(pos);
     }
 
-    void draw(sf::RenderWindow& window) const {
-        window.draw(shape);
+    void setPosition(sf::Vector2f position) {
+        shape.setPosition(position);
+    }
+
+    void update(float dt, const sf::RenderWindow& window) { update(dt, window.getSize()); }
+
+    void draw(sf::RenderTarget& target) const {
+        target.draw(shape);
     }
 
     sf::FloatRect getBounds() const {
         return shape.getGlobalBounds();
     }
 };
-

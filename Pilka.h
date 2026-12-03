@@ -1,8 +1,8 @@
+
 #pragma once
 #include <SFML/Graphics.hpp>
 #include "Paletka.h"
 
-// Pilka odbija sie od scian i paletki.
 class Pilka {
 private:
     sf::CircleShape shape;
@@ -15,12 +15,20 @@ public:
         shape.setFillColor(color);
         shape.setPosition(startPos);
     }
+    
+    sf::Vector2f getPosition() const {
+        return shape.getPosition();
+    }
 
-    void update(float dt, const sf::RenderWindow& window) {
+    sf::Vector2f getVelocity() const {
+        return velocity;
+    }
+
+    void update(float dt, const sf::Vector2u& windowSize) {
         shape.move(velocity * dt);
         sf::Vector2f pos = shape.getPosition();
         const float diameter = 2.f * shape.getRadius();
-        const float W = static_cast<float>(window.getSize().x);
+        const float W = static_cast<float>(windowSize.x);
 
         if (pos.x < 0.f) {
             pos.x = 0.f;
@@ -38,8 +46,7 @@ public:
     }
 
     void kolizjaZPaletka(const Paletka& paletka) {
-        // Odbicie tylko przy spadaniu, aby nie odbijac ponownie
-        // podczas pozostawania pilki wewnatrz obszaru paletki.
+
         if (velocity.y <= 0.f) return;
 
         const sf::FloatRect ball = shape.getGlobalBounds();
@@ -64,17 +71,22 @@ public:
         }
     }
 
-    bool pozaDolnaKrawedzia(const sf::RenderWindow& window) const {
-        return shape.getPosition().y > static_cast<float>(window.getSize().y);
+    bool pozaDolnaKrawedzia(const sf::Vector2u& windowSize) const {
+        return shape.getPosition().y > static_cast<float>(windowSize.y);
     }
+
+    void update(float dt, const sf::RenderWindow& window) { update(dt, window.getSize()); }
+    bool pozaDolnaKrawedzia(const sf::RenderWindow& window) const { return pozaDolnaKrawedzia(window.getSize()); }
 
     void reset(sf::Vector2f pos, sf::Vector2f vel) {
         shape.setPosition(pos);
         velocity = vel;
     }
 
+    sf::FloatRect getBounds() const { return shape.getGlobalBounds(); }
+    void cofnijRuch(float dt) { shape.move(-velocity * dt); }
+
     void odbijX() { velocity.x = -velocity.x; }
     void odbijY() { velocity.y = -velocity.y; }
-    void draw(sf::RenderWindow& window) const { window.draw(shape); }
+    void draw(sf::RenderTarget& target) const { target.draw(shape); }
 };
-
